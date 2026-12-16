@@ -1,14 +1,14 @@
 # Model Progression
 
-Visual comparison across Decision Tree, Random Forest, and XGBoost runs (baseline, SMOTE, and hyperparameter-tuned iterations).
+Visual comparison across Decision Tree, Random Forest, and XGBoost runs (baseline, SMOTE, and hyperparameter-tuned iterations; except for the model which was chosen finally)
 
-> For full metrics, per-class breakdowns, and parameter logs, see [Experiments](01-experiments.md). For the final deployed model and confusion matrix, see the [README](../README.md).
+> For full metrics, breakdowns and parameter logs, see [Experiments](01-experiments.md). For the final deployed model and confusion matrix, see the [README](../README.md).
 
 ---
 
 ## Classification (`AQI_Category`)
 
-Compares overall accuracy alongside macro-averaged recall and F1 across all 9 benchmark runs. Single Decision Trees degrade under SMOTE, Random Forest recovers minority recall through bagging, and XGBoost reaches the top on both accuracy and macro recall.
+Compares overall accuracy alongside macro-averaged recall and F1 across all 9 runs. Single Decision Trees degrade under SMOTE, Random Forest recovers minority recall through bagging, and XGBoost(boosting) reaches the top on both accuracy and macro recall.
 
 ### Classification Bar Chart
 
@@ -22,7 +22,7 @@ Compares overall accuracy alongside macro-averaged recall and F1 across all 9 be
 
 ## Regression — R² Score (`US_AQI`)
 
-Shows variance explained across baseline and tuned tree families. Moving from a single Decision Tree to ensemble methods drives the largest jump, with tuned XGBoost finishing highest.
+Shows variance explained across baseline and tuned tree families. Moving from a single Decision Tree to ensemble methods drives the largest jump, with tuned XGBoost finishing highest but with volatile metrics(dips).
 
 ### R² Score Bar Chart
 
@@ -36,7 +36,7 @@ Shows variance explained across baseline and tuned tree families. Moving from a 
 
 ## Regression — Mean Absolute Error (`US_AQI`)
 
-Lower is better. Tracks average AQI point error across the same regression runs, showing tuned XGBoost and Random Forest cutting error by roughly 2 AQI points compared to Decision Trees.
+Lower is better. Tracks average AQI point error across the same regression runs, showing tuned XGBoost and Random Forest cutting error by 2 AQI points(approx.) compared to Decision Trees.
 
 ### MAE Bar Chart
 
