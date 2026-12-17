@@ -1,6 +1,5 @@
 from pathlib import Path
 import joblib
-import numpy as np
 import pandas as pd
 from imblearn.over_sampling import SMOTE
 from sklearn.metrics import (
@@ -18,6 +17,7 @@ from xgboost import XGBClassifier, XGBRegressor
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_PATH = ROOT_DIR / "01-Dataset/03-processed/02-mumbai-processed.csv"
 MODELS_DIR = ROOT_DIR / "models"
+MODELS_DIR.mkdir(exist_ok=True)
 
 AQI_MAP = {
     "Good": 0,
@@ -39,13 +39,16 @@ def main() -> None:
     if index_cols:
         print(f"Dropping index columns: {index_cols}")
         X = X.drop(columns=index_cols)
-    
+
     # Convert any boolean one-hot columns to int for consistent stats & inference
     bool_cols = X.select_dtypes(include="bool").columns
     if len(bool_cols) > 0:
         X[bool_cols] = X[bool_cols].astype(int)
 
     y_reg = df["US_AQI"]
+    if y_reg.isna().any():
+        raise ValueError("Null targets found in US_AQI.")
+
     y_clf = df["AQI_Category"].map(AQI_MAP)
     if y_clf.isna().any():
         raise ValueError("Unmapped labels found in AQI_Category.")
@@ -118,12 +121,44 @@ def main() -> None:
             "is_int": is_int,
         }
 
-    # Pick realistic sample rows from the untouched test set for quick demos
-    presets = {"Dataset Median": X.median(numeric_only=True).to_dict()}
-    for label in ["Good", "Moderate", "Unhealthy", "Hazardous"]:
-        matches = X_test_clf[y_test_clf == AQI_MAP[label]]
-        if not matches.empty:
-            presets[f"Sample: {label}"] = matches.iloc[0].to_dict()
+    # Use column medians for numeric inputs and the mode (including dropped baseline) per OHE group
+    median_preset = X.median(numeric_only=True).to_dict()
+    for group_info in ohe_groups.values():
+        cols = group_info["cols"]
+        col_counts = {col: int((X[col] >= 0.5).sum()) for col in cols}
+        baseline_count = int((X[cols].sum(axis=1) == 0).sum())
+        for col in cols:
+            median_preset[col] = 0.0
+        best_col, best_col_count = max(col_counts.items(), key=lambda kv: kv[1])
+        if best_col_count > baseline_count:
+            median_preset[best_col] = 1.0
+
+    # Prefer sample rows unseen by both models; fall back to X_test_clf if a rare class has no overlap
+    presets = {"Dataset Median": median_preset}
+    shared_test_idx = X_test_clf.index.intersection(X_test_reg.index)
+    shared_X = X_test_clf.loc[shared_test_idx]
+    shared_y = y_test_clf.loc[shared_test_idx]
+
+    for label in [
+        "Good",
+        "Moderate",
+        "Unhealthy_Sensitive",
+        "Unhealthy",
+        "Very_Unhealthy",
+        "Hazardous",
+    ]:
+        class_id = AQI_MAP[label]
+        shared_matches = shared_X[shared_y == class_id]
+        if not shared_matches.empty:
+            presets[f"Sample: {label}"] = shared_matches.iloc[0].to_dict()
+        else:
+            fallback = X_test_clf[y_test_clf == class_id]
+            if not fallback.empty:
+                presets[f"Sample: {label}"] = fallback.iloc[0].to_dict()
+                print(
+                    f"Note: Preset '{label}' fell back to X_test_clf "
+                    "(may overlap with X_train_reg)."
+                )
 
     metrics = {
         "r2": float(r2_score(y_test_reg, y_pred_reg)),
@@ -132,7 +167,9 @@ def main() -> None:
         "accuracy": float(accuracy_score(y_test_clf, y_pred_clf)),
         "macro_recall": float(recall_score(y_test_clf, y_pred_clf, average="macro")),
         "macro_f1": float(f1_score(y_test_clf, y_pred_clf, average="macro")),
-        "cm": confusion_matrix(y_test_clf, y_pred_clf),
+        "cm": confusion_matrix(
+            y_test_clf, y_pred_clf, labels=sorted(AQI_MAP.values())
+        ),
         "test_size": int(len(y_test_clf)),
     }
 
@@ -154,8 +191,9 @@ def main() -> None:
 
     print(
         f"Saved models to {MODELS_DIR}/ | "
-        f"Reg R2: {metrics['r2']*100:.2f}%, MAE: {metrics['mae']:.2f} | "
-        f"Clf Acc: {metrics['accuracy']*100:.2f}%, Macro Recall: {metrics['macro_recall']*100:.2f}%"
+        f"Reg R2: {metrics['r2']*100:.2f}%, MAE: {metrics['mae']:.2f}, MSE: {metrics['mse']:.2f} | "
+        f"Clf Acc: {metrics['accuracy']*100:.2f}%, Macro Recall: {metrics['macro_recall']*100:.2f}%, "
+        f"Macro F1: {metrics['macro_f1']*100:.2f}%"
     )
 
 
