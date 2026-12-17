@@ -1,4 +1,7 @@
 from pathlib import Path
+from textwrap import dedent
+
+import altair as alt
 import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -13,14 +16,16 @@ st.set_page_config(
 
 MODELS_DIR = Path(__file__).parent / "models"
 IMAGES_DIR = Path(__file__).parent / "images"
+BASELINE_LABEL = "Other / Baseline"
 
+# (border_color, text_and_bar_color, advisory) — accent tones lifted for dark-mode readability
 CATEGORY_STYLE = {
-    "Good": ("#2E7D32", "Air quality is satisfactory with minimal health risk."),
-    "Moderate": ("#F9A825", "Acceptable air quality; sensitive individuals should monitor symptoms."),
-    "Unhealthy_Sensitive": ("#EF6C00", "Sensitive groups (asthma, elderly, children) should limit prolonged outdoor exertion."),
-    "Unhealthy": ("#C62828", "Everyone may begin to experience health effects; reduce outdoor activity."),
-    "Very_Unhealthy": ("#6A1B9A", "Health alert: elevated risk for everyone; avoid strenuous outdoor activity."),
-    "Hazardous": ("#4A148C", "Emergency conditions: remain indoors and use air filtration if available."),
+    "Good": ("#2E7D32", "#66BB6A", "Air quality is satisfactory with minimal health risk."),
+    "Moderate": ("#F9A825", "#FBC02D", "Acceptable air quality; sensitive individuals should monitor symptoms."),
+    "Unhealthy_Sensitive": ("#EF6C00", "#FFA726", "Sensitive groups (asthma, elderly, children) should limit prolonged outdoor exertion."),
+    "Unhealthy": ("#C62828", "#EF5350", "Everyone may begin to experience health effects; reduce outdoor activity."),
+    "Very_Unhealthy": ("#6A1B9A", "#BA68C8", "Health alert: elevated risk for everyone; avoid strenuous outdoor activity."),
+    "Hazardous": ("#4A148C", "#CE93D8", "Emergency conditions: remain indoors and use air filtration if available."),
 }
 
 
@@ -37,15 +42,20 @@ def infer_ohe_default(preset_row: dict, group_info: dict) -> str:
     for col in group_info["cols"]:
         if preset_row.get(col, 0) >= 0.5:
             return col.removeprefix(prefix)
-    return "Other / Baseline"
+    return BASELINE_LABEL
 
 
 reg_model, clf_model, meta = load_artifacts()
 metrics = meta["metrics"]
-labels = list(meta["aqi_map"].keys())
+sorted_class_ids = sorted(meta["inv_aqi_map"])
+labels = [meta["inv_aqi_map"][i] for i in sorted_class_ids]
+category_order = [lbl.replace("_", " ") for lbl in labels]
 
 st.title("Mumbai AQI Prediction Dashboard")
-st.caption("Dual XGBoost pipeline predicting continuous US AQI (`XGBRegressor`) and 6-tier hazard categories (`XGBClassifier` + SMOTE).")
+st.caption(
+    "Dual XGBoost pipeline predicting continuous US AQI (`XGBRegressor`) "
+    "and 6-tier hazard categories (`XGBClassifier` + SMOTE)."
+)
 
 # Top KPI strip
 k1, k2, k3, k4 = st.columns(4)
@@ -79,7 +89,7 @@ with tab_predict:
                 prefix = info["prefix"]
                 options = [c.removeprefix(prefix) for c in info["cols"]]
                 if info["has_baseline"]:
-                    options = ["Other / Baseline"] + options
+                    options = [BASELINE_LABEL] + options
                 default_opt = infer_ohe_default(preset_row, info)
                 default_idx = options.index(default_opt) if default_opt in options else 0
                 ohe_selections[group_name] = cat_cols[idx].selectbox(
@@ -98,6 +108,9 @@ with tab_predict:
         for idx, (col_name, stats) in enumerate(num_items):
             col_ui = grid_cols[idx % 3]
             raw_default = preset_row.get(col_name, stats["median"])
+            if pd.isna(raw_default):
+                raw_default = stats["median"]
+
             if stats["is_int"]:
                 lo = int(stats["min"])
                 hi = int(stats["max"]) if int(stats["max"]) > lo else lo + 1
@@ -130,38 +143,83 @@ with tab_predict:
         row.update(numeric_inputs)
         for group_name, selected in ohe_selections.items():
             info = ohe_groups[group_name]
-            if selected != "Other / Baseline":
+            if selected != BASELINE_LABEL:
                 row[f"{info['prefix']}{selected}"] = 1.0
+
+        expected_cols = set(meta["feature_cols"])
+        if set(row.keys()) != expected_cols:
+            missing = sorted(expected_cols - set(row.keys()))
+            unexpected = sorted(set(row.keys()) - expected_cols)
+            st.error(f"Feature schema mismatch — missing: {missing}, unexpected: {unexpected}")
+            st.stop()
 
         input_df = pd.DataFrame([row])[meta["feature_cols"]]
 
-        pred_aqi = float(reg_model.predict(input_df)[0])
+        pred_aqi = max(0.0, float(reg_model.predict(input_df)[0]))
         pred_cls_id = int(clf_model.predict(input_df)[0])
         pred_label = meta["inv_aqi_map"][pred_cls_id]
-        probs = clf_model.predict_proba(input_df)[0]
 
-        color, advisory = CATEGORY_STYLE[pred_label]
+        raw_probs = clf_model.predict_proba(input_df)[0]
+        probs_by_id = dict(zip(clf_model.classes_, raw_probs))
+        aligned_probs = [float(probs_by_id.get(i, 0.0)) for i in sorted_class_ids]
+
+        border_color, accent_color, advisory = CATEGORY_STYLE[pred_label]
 
         res_left, res_right = st.columns([1, 1.3])
         with res_left:
-            st.markdown(
+            card_html = dedent(
                 f"""
-                <div style="padding:1.2rem; border-radius:0.6rem; border-left:6px solid {color}; background-color:rgba(128,128,128,0.1);">
+                <div style="padding:1.2rem; border-radius:0.6rem; border-left:6px solid {border_color}; background-color:rgba(128,128,128,0.1);">
                     <div style="font-size:0.9rem; opacity:0.8;">Predicted Category</div>
-                    <div style="font-size:1.8rem; font-weight:700; color:{color};">{pred_label.replace('_', ' ')}</div>
+                    <div style="font-size:1.8rem; font-weight:700; color:{accent_color};">{pred_label.replace('_', ' ')}</div>
                     <div style="font-size:1.1rem; margin-top:0.4rem;">Estimated US AQI: <strong>{pred_aqi:.1f}</strong></div>
                     <div style="font-size:0.9rem; margin-top:0.5rem;">{advisory}</div>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
+            ).strip()
+            st.markdown(card_html, unsafe_allow_html=True)
+            st.caption(
+                "Regressor and classifier run independently (SMOTE is applied only to the classifier), "
+                "so predictions right on a tier cutoff can occasionally diverge."
             )
 
         with res_right:
             prob_df = pd.DataFrame(
-                {"Category": [lbl.replace("_", " ") for lbl in labels], "Probability": probs}
-            ).set_index("Category")
+                {"Category": category_order, "Probability": aligned_probs}
+            )
+            prob_chart = (
+                alt.Chart(prob_df)
+                .mark_bar()
+                .encode(
+                    x=alt.X(
+                        "Category:N",
+                        sort=category_order,
+                        title=None,
+                        axis=alt.Axis(labelAngle=-35),
+                    ),
+                    y=alt.Y(
+                        "Probability:Q",
+                        scale=alt.Scale(domain=[0, 1]),
+                        axis=alt.Axis(format=".0%"),
+                    ),
+                    color=alt.Color(
+                        "Category:N",
+                        sort=category_order,
+                        scale=alt.Scale(
+                            domain=category_order,
+                            range=[CATEGORY_STYLE[lbl][1] for lbl in labels],
+                        ),
+                        legend=None,
+                    ),
+                    tooltip=[
+                        alt.Tooltip("Category:N"),
+                        alt.Tooltip("Probability:Q", format=".2%"),
+                    ],
+                )
+                .properties(height=300)
+            )
             st.caption("Classifier Class Probabilities")
-            st.bar_chart(prob_df)
+            st.altair_chart(prob_chart, width="stretch")
 
 # ==================== TAB 2: MODEL BENCHMARKS ====================
 with tab_eval:
@@ -213,31 +271,34 @@ with tab_eval:
 # ==================== TAB 3: PIPELINE & PARAMS ====================
 with tab_about:
     st.subheader("Locked Hyperparameters")
+    param_keys = [
+        "n_estimators", "learning_rate", "max_depth", "min_child_weight",
+        "subsample", "colsample_bytree", "gamma", "reg_alpha", "reg_lambda",
+    ]
+    reg_params = reg_model.get_params()
+    clf_params = clf_model.get_params()
     params_df = pd.DataFrame(
         {
-            "Parameter": [
-                "n_estimators", "learning_rate", "max_depth", "min_child_weight",
-                "subsample", "colsample_bytree", "gamma", "reg_alpha", "reg_lambda",
-            ],
-            "XGBRegressor": [200, 0.1, 8, 5, 0.9, 1.0, 0, 0.1, 0.1],
-            "XGBClassifier": [150, 0.2, 8, 5, 1.0, 1.0, 0.05, 0.1, 0.1],
+            "Parameter": param_keys,
+            "XGBRegressor": [str(reg_params[k]) if reg_params.get(k) is not None else "default" for k in param_keys],
+            "XGBClassifier": [str(clf_params[k]) if clf_params.get(k) is not None else "default" for k in param_keys],
         }
     )
     st.table(params_df)
 
     st.subheader("Data & Leakage Controls")
     st.markdown(
-        """
-        * **Localization**: Filtered to Mumbai (`29,035` usable rows after dropping 5 rows with null targets).
-        * **Leakage Removal**: Dropped all derived US/EU AQI sub-indices (`US_AQI_PM25`, `EU_AQI`, `PM25_Category_India`, etc.) so predictions rely strictly on raw pollutant and weather signals.
-        * **Class Imbalance**: SMOTE scoped inside `ImbPipeline` during 5-fold CV hyperparameter search and applied strictly to the classifier's training split for final training; regression trained directly on raw `US_AQI`.
-        """
+        dedent(
+            """
+            * **Localization**: Filtered to Mumbai (`29,035` usable rows after dropping 5 rows with null targets).
+            * **Leakage Removal**: Dropped derived US/EU AQI sub-indices (`US_AQI_PM25`, `EU_AQI`, `PM25_Category_India`, etc.) and ground-station pollutants so predictions rely strictly on satellite `AOD`, weather, and temporal signals.
+            * **Class Imbalance**: SMOTE scoped inside `ImbPipeline` during 5-fold CV hyperparameter search and applied strictly to the classifier's training split for final training; regression trained directly on raw `US_AQI`.
+            """
+        ).strip()
     )
-    
-# ==================== TAB 4: ITERATION CHARTS ====================
 
+# ==================== TAB 4: ITERATION CHARTS ====================
 with tab_charts:
-    st.divider()
     st.subheader("Iteration Benchmarks (Decision Tree → Random Forest → XGBoost)")
 
     chart_sets = {
