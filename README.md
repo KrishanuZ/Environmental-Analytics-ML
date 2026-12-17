@@ -25,7 +25,7 @@ Problems formulated from the dataset:
 
 * **Localization**: Filtered to `Mumbai` (`29,040` rows).
 * **Null columns**: Dropped `Temp_80m_C`, `Temp_120m_C`, `Temp_180m_C`, `Wind_Speed_80m_kmh`, `Wind_Speed_120m_kmh`, `UV_Index`, `NH3_ugm3`, and `Inversion_Strength_C` (all empty).
-* **Direct target leakage**: Dropped parallel targets which risked data leakage. (`US_AQI_PM25`, `US_AQI_PM10`, `US_AQI_NO2`, `US_AQI_O3`, `US_AQI_CO`, `EU_AQI`, `EU_AQI_PM25`, `EU_AQI_PM10`, and `PM25_Category_India`).
+* **Direct target leakage**: Dropped parallel targets which risked data leakage (`US_AQI_PM25`, `US_AQI_PM10`, `US_AQI_NO2`, `US_AQI_O3`, `US_AQI_CO`, `EU_AQI`, `EU_AQI_PM25`, `EU_AQI_PM10`, and `PM25_Category_India`).
 * **EPA formula leakage**: Dropped ground pollutant concentrations (`PM2_5_ugm3`, `PM10_ugm3`, `PM_Ratio`, `CO_ugm3`, `NO2_ugm3`, `SO2_ugm3`, `O3_ugm3`, and `Dust_ugm3`) as the model will guess a pre-existing mathematical formula rather than capturing the underlying general pattern.
 * **Zero variance**: Dropped `City`, `State`, `Temp_Inversion`, `Latitude`, and `Longitude`.
 * **Missing targets**: Dropped `5` rows where `US_AQI` and `AQI_Category` were null (`29,035` rows left).
@@ -38,7 +38,7 @@ Problems formulated from the dataset:
 
 ## Model Progression
 
-Models were benchmarked across 9 runs, starting fromw a single Decision Tree, moving to Random Forest, and the last (10th iteration) finishing with XGBoost—with SMOTE added to the classifier branch to handle rare `Good` and `Hazardous` classes.
+Models were benchmarked across 9 runs, starting from a single Decision Tree, moving to Random Forest, and the last (10th iteration) finishing with XGBoost—with SMOTE added to the classifier branch to handle rare `Good` and `Hazardous` classes.
 
 | Model (Tuned) | R² | MAE | Accuracy | Macro Recall | Macro F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -47,7 +47,7 @@ Models were benchmarked across 9 runs, starting fromw a single Decision Tree, mo
 | **XGBoost (Final)** *(+ SMOTE)* | `93.54%` | `8.66` | `89.51%` | `87%` | `85%` |
 
 * **Decision Tree:** Useful baseline, but single trees overfit synthetic samples and dropped to `72%` Macro F1 after tuning.
-* **Random Forest:** Bagging drops overfitting sharply (`+5.75%` R², `-2.57` MAE) and handled oversampling much better (`+11%` Macro F1), reaching `89.96%` accuracy once SMOTE was scoped inside CV folds.
+* **Random Forest:** Bagging dropped overfitting sharply (`+5.75%` R², `-2.57` MAE) and handled oversampling much better (`+11%` Macro F1), reaching `89.96%` accuracy once SMOTE was scoped inside CV folds.
 * **XGBoost:** Cleared both models on R² (`93.54%`), Macro F1 (`85%`), and minority-class recall—catching all `Hazardous` cases while bumping Macro Recall to `87%`.
 
 Visual charts are in [**docs/02-model-progression.md**](docs/02-model-progression.md), and full iteration logs are in [**docs/01-experiments.md**](docs/01-experiments.md), explaining the making and breaking of the models.
@@ -63,13 +63,13 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 | `XGBRegressor` | `US_AQI` | R²: `93.54%`, MAE: `8.66` AQI points, MSE: `204.24` |
 | `XGBClassifier` | `AQI_Category` | Accuracy: `89.51%`, Macro Recall: `87%`, Macro F1: `85%` |
 
-* Catches all of the `Hazardous` class in the test set (`1.00` recall, `0.75` precision).
+* Caught all of the `Hazardous` class in the test set (`1.00` recall, `0.75` precision).
 * Reached `0.83` recall and `0.93` precision on the `Good` minority class.
 
 > [!IMPORTANT]
-> **Why this model over Iteration 9 (`90.12%` accuracy)?**
+> **Why this model over Run 9 (`90.12%` accuracy)?**
 >
-> Iteration 3 (XGBoost, iteration 9) scored slightly higher on raw accuracy (`90.12%` vs `89.51%`) and regression (`93.69%` R² / `8.39` MAE), but Iteration 4 was chosen for deployment for three reasons:
+> XGBoost Iteration 3 (run 9) scored slightly higher on raw accuracy (`90.12%` vs `89.51%`) and regression (`93.69%` R² / `8.39` MAE), but Iteration 4 was chosen for deployment for three reasons:
 >
 > * **Better minority recall:** Optimizing directly for `f1_macro` inside `ImbPipeline` bumped `Good` recall from `0.74` up to `0.83` (`0.88` F1) while keeping `1.00` recall on `Hazardous` (`6/6`).
 > * **Explicit regularization:** Iteration 4 tunes L1/L2 penalties (`reg_alpha`, `reg_lambda`), split pruning (`gamma`), and feature/row subsampling (`colsample_bytree`, `subsample`), which generalizes better to unseen weather inputs.
@@ -91,14 +91,3 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 | `reg_alpha` | `0.1` | `0.1` |
 | `reg_lambda` | `0.1` | `0.1` |
 
----
-
-## Setup
-
-```bash
-git clone https://github.com/KrishanuZ/environmental-analytics-ml.git
-cd environmental-analytics-ml
-python -m venv ml
-.\ml\Scripts\activate
-pip install -r requirements.txt
-```
