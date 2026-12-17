@@ -15,9 +15,9 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier, XGBRegressor
 
-DATA_PATH = Path("01-Dataset/03-processed/02-mumbai-processed.csv")
-MODELS_DIR = Path("models")
-MODELS_DIR.mkdir(exist_ok=True)
+ROOT_DIR = Path(__file__).resolve().parent
+DATA_PATH = ROOT_DIR / "01-Dataset/03-processed/02-mumbai-processed.csv"
+MODELS_DIR = ROOT_DIR / "models"
 
 AQI_MAP = {
     "Good": 0,
