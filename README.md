@@ -51,3 +51,42 @@ Models were benchmarked across 9 runs, starting fromw a single Decision Tree, mo
 * **XGBoost:** Cleared both models on R² (`93.54%`), Macro F1 (`85%`), and minority-class recall—catching all `Hazardous` cases while bumping Macro Recall to `87%`.
 
 Visual charts are in [**docs/02-model-progression.md**](docs/02-model-progression.md), and full iteration logs are in [**docs/01-experiments.md**](docs/01-experiments.md), explaining the making and breaking of the models.
+
+---
+
+## Final Model (XGBoost)
+
+Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the classifier's training folds via `ImbPipeline` to avoid data bleeding and hyperparameters were tuned with 5-fold `RandomizedSearchCV` (`r2` for regression, `f1_macro` for classification).
+
+| Model | Target | Results |
+| :--- | :--- | :--- |
+| `XGBRegressor` | `US_AQI` | R²: `93.54%`, MAE: `8.66` AQI points, MSE: `204.24` |
+| `XGBClassifier` | `AQI_Category` | Accuracy: `89.51%`, Macro Recall: `87%`, Macro F1: `85%` |
+
+* Catches all of the `Hazardous` class in the test set (`1.00` recall, `0.75` precision).
+* Reached `0.83` recall and `0.93` precision on the `Good` minority class.
+
+> [!IMPORTANT]
+> **Why this model over Iteration 9 (`90.12%` accuracy)?**
+>
+> Iteration 3 (XGBoost, iteration 9) scored slightly higher on raw accuracy (`90.12%` vs `89.51%`) and regression (`93.69%` R² / `8.39` MAE), but Iteration 4 was chosen for deployment for three reasons:
+>
+> * **Better minority recall:** Optimizing directly for `f1_macro` inside `ImbPipeline` bumped `Good` recall from `0.74` up to `0.83` (`0.88` F1) while keeping `1.00` recall on `Hazardous` (`6/6`).
+> * **Explicit regularization:** Iteration 4 tunes L1/L2 penalties (`reg_alpha`, `reg_lambda`), split pruning (`gamma`), and feature/row subsampling (`colsample_bytree`, `subsample`), which generalizes better to unseen weather inputs.
+> * **Small trade-off:** Giving up `0.61%` accuracy (`35` rows out of `5,807`) is worth prioritizing minority-class recall on an imbalanced AQI dataset.
+
+![Confusion Matrix](images/07-Final-Confusion-Matrix.png)
+
+### Hyperparameters
+
+| Parameter | `XGBRegressor` | `XGBClassifier` |
+| :--- | :---: | :---: |
+| `n_estimators` | `200` | `150` |
+| `learning_rate` | `0.1` | `0.2` |
+| `max_depth` | `8` | `8` |
+| `min_child_weight` | `5` | `5` |
+| `subsample` | `0.9` | `1.0` |
+| `colsample_bytree` | `1.0` | `1.0` |
+| `gamma` | `0` | `0.05` |
+| `reg_alpha` | `0.1` | `0.1` |
+| `reg_lambda` | `0.1` | `0.1` |
