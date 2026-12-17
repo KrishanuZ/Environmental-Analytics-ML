@@ -90,3 +90,15 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 | `gamma` | `0` | `0.05` |
 | `reg_alpha` | `0.1` | `0.1` |
 | `reg_lambda` | `0.1` | `0.1` |
+
+---
+
+## Setup
+
+```bash
+git clone https://github.com/KrishanuZ/environmental-analytics-ml.git
+cd environmental-analytics-ml
+python -m venv ml
+.\ml\Scripts\activate
+pip install -r requirements.txt
+```
