@@ -33,3 +33,21 @@ Problems formulated from the dataset:
   * Dropped `Datetime` since its parts were already separate columns.
   * One-hot encoded `Season`, `Time_of_Day`, `Humidity_Category`, and `Wind_Category`.
   * Dropped `Day_Name` instead of one-hot encoding to avoid extra columns.
+
+---
+
+## Model Progression
+
+Models were benchmarked across 9 runs, starting fromw a single Decision Tree, moving to Random Forest, and the last (10th iteration) finishing with XGBoost—with SMOTE added to the classifier branch to handle rare `Good` and `Hazardous` classes.
+
+| Model (Tuned) | R² | MAE | Accuracy | Macro Recall | Macro F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Decision Tree** | `86.36%` | `11.11` | `83.26%` | `76%` | `72%` |
+| **Random Forest** *(+ SMOTE)* | `92.11%` | `8.54` | `89.96%` | `85%` | `83%` |
+| **XGBoost (Final)** *(+ SMOTE)* | `93.54%` | `8.66` | `89.51%` | `87%` | `85%` |
+
+* **Decision Tree:** Useful baseline, but single trees overfit synthetic samples and dropped to `72%` Macro F1 after tuning.
+* **Random Forest:** Bagging drops overfitting sharply (`+5.75%` R², `-2.57` MAE) and handled oversampling much better (`+11%` Macro F1), reaching `89.96%` accuracy once SMOTE was scoped inside CV folds.
+* **XGBoost:** Cleared both models on R² (`93.54%`), Macro F1 (`85%`), and minority-class recall—catching all `Hazardous` cases while bumping Macro Recall to `87%`.
+
+Visual charts are in [**docs/02-model-progression.md**](docs/02-model-progression.md), and full iteration logs are in [**docs/01-experiments.md**](docs/01-experiments.md), explaining the making and breaking of the models.
