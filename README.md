@@ -120,7 +120,7 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 ## Setup
 
 ```bash
-git clone [https://github.com/KrishanuZ/environmental-analytics-ml.git](https://github.com/KrishanuZ/environmental-analytics-ml.git)
+git clone https://github.com/KrishanuZ/environmental-analytics-ml.git
 cd environmental-analytics-ml
 python -m venv ml
 .\ml\Scripts\activate
