@@ -16,6 +16,20 @@ Problems formulated from the dataset:
 
 ---
 
+## Dashboard
+
+Interactive Streamlit app (`app.py`) featuring the saved `XGBRegressor` and `XGBClassifier` models(locally).
+
+### Live Predictor — Good
+
+![Dashboard Good Prediction](images/08-AQI-Good.png)
+
+### Live Predictor — Hazardous
+
+![Dashboard Hazardous Prediction](images/09-AQI-Hazardous.png)
+
+---
+
 * **Problem worked on**: `Sensor-Free AQI Estimation`
 * **Dashboard**: Built with Streamlit (`app.py`). Running locally as of now.
 
