@@ -66,7 +66,6 @@ def main() -> None:
         gamma=0,
         reg_alpha=0.1,
         reg_lambda=0.1,
-        random_state=42,
     )
     reg_model.fit(X_train_reg, y_train_reg)
     y_pred_reg = reg_model.predict(X_test_reg)
