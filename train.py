@@ -66,14 +66,19 @@ def main() -> None:
         gamma=0,
         reg_alpha=0.1,
         reg_lambda=0.1,
+        # Omitted random_state to match 04-final-xgb.ipynb(mb)
     )
     reg_model.fit(X_train_reg, y_train_reg)
     y_pred_reg = reg_model.predict(X_test_reg)
 
     # --- 2. Classifier (SMOTE on training split only) ---
-    X_train_clf, X_test_clf, y_train_clf, y_test_clf = train_test_split(
+    # Stratify on raw string labels before mapping to match 04-final-xgb.ipynb's split
+    X_train_clf, X_test_clf, y_train_clf_raw, y_test_clf_raw = train_test_split(
         X, y_clf_raw, test_size=0.2, random_state=42, stratify=y_clf_raw
     )
+    y_train_clf = y_train_clf_raw.map(AQI_MAP)
+    y_test_clf = y_test_clf_raw.map(AQI_MAP)
+
     smote = SMOTE(random_state=42)
     X_train_smote, y_train_smote = smote.fit_resample(X_train_clf, y_train_clf)
 
