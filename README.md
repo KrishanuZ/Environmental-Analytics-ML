@@ -21,16 +21,16 @@ Problems formulated from the dataset:
 
 ## Dashboard
 
-* [Live App](https://environmental-analytics-ml-gmlec3ekndbss6psn82cqj.streamlit.app/) (`app.py`) — [screenshots](#dashboard)
+* [Live App](https://environmental-analytics-ml-gmlec3ekndbss6psn82cqj.streamlit.app/) (`app.py`) — [screenshots](images/12-Dashboard-app.png)
 * Interactive Streamlit app (`app.py`) serving the saved `XGBRegressor` and `XGBClassifier` models.
 
 ### Live Predictor — Good
 
-![Dashboard Good Prediction](images/08-AQI-Good.png)
+![Local Dashboard Good Prediction](images/08-AQI-Good.png)
 
 ### Live Predictor — Hazardous
 
-![Dashboard Hazardous Prediction](images/09-AQI-Hazardous.png)
+![Local Dashboard Hazardous Prediction](images/09-AQI-Hazardous.png)
 
 ---
 
