@@ -69,10 +69,10 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 > [!IMPORTANT]
 > **Why this model over Run 9 (`90.12%` accuracy)?**
 >
-> XGBoost Iteration 3 (run 9) scored slightly higher on raw accuracy (`90.12%` vs `89.51%`) and regression (`93.69%` R² / `8.39` MAE), but Iteration 4 was chosen for deployment for three reasons:
+> XGBoost Iteration 3 (run 9) scored slightly higher on raw accuracy (`90.12%` vs `89.51%`) and regression (`93.69%` R² / `8.39` MAE), but Iteration 10 was chosen for deployment for three reasons:
 >
-> * **Better minority recall:** Optimizing directly for `f1_macro` inside `ImbPipeline` bumped `Good` recall from `0.74` up to `0.83` (`0.88` F1) while keeping `1.00` recall on `Hazardous` (`6/6`).
-> * **Explicit regularization:** Iteration 4 tunes L1/L2 penalties (`reg_alpha`, `reg_lambda`), split pruning (`gamma`), and feature/row subsampling (`colsample_bytree`, `subsample`), which generalizes better to unseen weather inputs.
+> * **Better minority recall:** Optimizing directly for `f1_macro` inside `ImbPipeline` bumped `Good` recall from `0.74` up to `0.83` (`0.88` F1) while keeping `1.00` recall on `Hazardous`.
+> * **Explicit regularization:** Iteration 4 tunes L1/L2 penalties (`reg_alpha`, `reg_lambda`), split pruning (`gamma`), and feature subsampling (`colsample_bytree`, `subsample`), which generalizes better to unseen weather inputs.
 > * **Small trade-off:** Giving up `0.61%` accuracy (`35` rows out of `5,807`) is worth prioritizing minority-class recall on an imbalanced AQI dataset.
 
 ![Confusion Matrix](images/07-Final-Confusion-Matrix.png)
