@@ -13,6 +13,9 @@ Problems formulated from the dataset:
 
 * **Sensor-Free AQI Estimation:** Estimate current `US_AQI` (regression) and `AQI_Category` (classification) from weather, satellite `AOD`, and seasonal features. Ground-station pollutants are excluded to prevent EPA formula leakage.
 * **Multi-Horizon AQI Forecasting:** Forecast future `US_AQI` (6–24h ahead) from chronological windows of historical weather and raw pollutants (`PM2.5`, `PM10`, gases).
+>
+>
+### **Problem worked on**: `Sensor-Free AQI Estimation`
 
 ---
 
@@ -27,11 +30,6 @@ Interactive Streamlit app (`app.py`) featuring the saved `XGBRegressor` and `XGB
 ### Live Predictor — Hazardous
 
 ![Dashboard Hazardous Prediction](images/09-AQI-Hazardous.png)
-
----
-
-* **Problem worked on**: `Sensor-Free AQI Estimation`
-* **Dashboard**: Built with Streamlit (`app.py`). Running locally as of now.
 
 ---
 
