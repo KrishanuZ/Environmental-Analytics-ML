@@ -48,8 +48,8 @@ def main() -> None:
     if y_reg.isna().any():
         raise ValueError("Null targets found in US_AQI.")
 
-    y_clf = df["AQI_Category"].map(AQI_MAP)
-    if y_clf.isna().any():
+    y_clf_raw = df["AQI_Category"]
+    if y_clf_raw.map(AQI_MAP).isna().any():
         raise ValueError("Unmapped labels found in AQI_Category.")
 
     # --- 1. Regressor (No SMOTE) ---
@@ -73,7 +73,7 @@ def main() -> None:
 
     # --- 2. Classifier (SMOTE on training split only) ---
     X_train_clf, X_test_clf, y_train_clf, y_test_clf = train_test_split(
-        X, y_clf, test_size=0.2, random_state=42, stratify=y_clf
+        X, y_clf_raw, test_size=0.2, random_state=42, stratify=y_clf_raw
     )
     smote = SMOTE(random_state=42)
     X_train_smote, y_train_smote = smote.fit_resample(X_train_clf, y_train_clf)
