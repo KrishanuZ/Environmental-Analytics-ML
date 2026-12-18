@@ -77,6 +77,16 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 
 ![Confusion Matrix](images/07-Final-Confusion-Matrix.png)
 
+---
+
+### Feature Importances
+
+| `XGBRegressor` | `XGBClassifier` |
+| :---: | :---: |
+| ![Regressor Feature Importance](images/10-Regressor-Features.png) | ![Classifier Feature Importance](images/11-Classifier-Features.png) |
+
+---
+
 ### Hyperparameters
 
 | Parameter | `XGBRegressor` | `XGBClassifier` |
