@@ -118,7 +118,7 @@ Evaluated on an 80/20 train-test split. SMOTE was applied strictly inside the cl
 
 ```bash
 git clone https://github.com/KrishanuZ/Environmental-Analytics-ML.git
-cd environmental-analytics-ml
+cd Environmental-Analytics-ML
 python -m venv ml
 .\ml\Scripts\activate
 pip install -r requirements.txt
