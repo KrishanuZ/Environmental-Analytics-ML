@@ -17,7 +17,6 @@ from xgboost import XGBClassifier, XGBRegressor
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_PATH = ROOT_DIR / "01-Dataset/03-processed/02-mumbai-processed.csv"
 MODELS_DIR = ROOT_DIR / "models"
-MODELS_DIR.mkdir(exist_ok=True)
 
 AQI_MAP = {
     "Good": 0,
@@ -135,12 +134,12 @@ def main() -> None:
 
     # Prefer unseen rows where both models agree with high classifier confidence
     aqi_ranges = {
-        "Good": (0, 50),
-        "Moderate": (51, 100),
-        "Unhealthy_Sensitive": (101, 150),
-        "Unhealthy": (151, 200),
-        "Very_Unhealthy": (201, 300),
-        "Hazardous": (301, 1000),
+        "Good": (0.0, 50.5),
+        "Moderate": (50.5, 100.5),
+        "Unhealthy_Sensitive": (100.5, 150.5),
+        "Unhealthy": (150.5, 200.5),
+        "Very_Unhealthy": (200.5, 300.5),
+        "Hazardous": (300.5, float("inf")),
     }
 
     presets = {"Dataset Median": median_preset}
@@ -160,7 +159,7 @@ def main() -> None:
             (shared_y == class_id)
             & (shared_pred_cls == class_id)
             & (shared_pred_aqi >= lo)
-            & (shared_pred_aqi <= hi)
+            & (shared_pred_aqi < hi)
         ).to_numpy()
         cls_mask = ((shared_y == class_id) & (shared_pred_cls == class_id)).to_numpy()
 
@@ -203,6 +202,7 @@ def main() -> None:
         "clf_importance": dict(zip(X.columns, clf_model.feature_importances_.tolist())),
     }
 
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(reg_model, MODELS_DIR / "xgb_regressor.joblib")
     joblib.dump(clf_model, MODELS_DIR / "xgb_classifier.joblib")
     joblib.dump(metadata, MODELS_DIR / "metadata.joblib")
