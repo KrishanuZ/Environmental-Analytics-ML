@@ -133,24 +133,42 @@ def main() -> None:
         if best_col_count > baseline_count:
             median_preset[best_col] = 1.0
 
-    # Prefer sample rows unseen by both models; fall back to X_test_clf if a rare class has no overlap
+    # Prefer unseen rows where both models agree with high classifier confidence
+    aqi_ranges = {
+        "Good": (0, 50),
+        "Moderate": (51, 100),
+        "Unhealthy_Sensitive": (101, 150),
+        "Unhealthy": (151, 200),
+        "Very_Unhealthy": (201, 300),
+        "Hazardous": (301, 1000),
+    }
+
     presets = {"Dataset Median": median_preset}
     shared_test_idx = X_test_clf.index.intersection(X_test_reg.index)
     shared_X = X_test_clf.loc[shared_test_idx]
     shared_y = y_test_clf.loc[shared_test_idx]
+    shared_pred_cls = clf_model.predict(shared_X)
+    shared_probs = clf_model.predict_proba(shared_X)
+    shared_pred_aqi = reg_model.predict(shared_X)
+    clf_classes = list(clf_model.classes_)
 
-    for label in [
-        "Good",
-        "Moderate",
-        "Unhealthy_Sensitive",
-        "Unhealthy",
-        "Very_Unhealthy",
-        "Hazardous",
-    ]:
+    for label, (lo, hi) in aqi_ranges.items():
         class_id = AQI_MAP[label]
-        shared_matches = shared_X[shared_y == class_id]
-        if not shared_matches.empty:
-            presets[f"Sample: {label}"] = shared_matches.iloc[0].to_dict()
+        col_pos = clf_classes.index(class_id)
+
+        dual_mask = (
+            (shared_y == class_id)
+            & (shared_pred_cls == class_id)
+            & (shared_pred_aqi >= lo)
+            & (shared_pred_aqi <= hi)
+        ).to_numpy()
+        cls_mask = ((shared_y == class_id) & (shared_pred_cls == class_id)).to_numpy()
+
+        mask = dual_mask if dual_mask.any() else cls_mask
+        if mask.any():
+            candidates = shared_X.iloc[mask]
+            best_pos = int(shared_probs[mask, col_pos].argmax())
+            presets[f"Sample: {label}"] = candidates.iloc[best_pos].to_dict()
         else:
             fallback = X_test_clf[y_test_clf == class_id]
             if not fallback.empty:
