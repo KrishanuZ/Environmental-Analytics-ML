@@ -21,7 +21,8 @@ Problems formulated from the dataset:
 
 ## Dashboard
 
-Interactive Streamlit app (`app.py`) featuring the saved `XGBRegressor` and `XGBClassifier` models(locally).
+* [Live App](https://environmental-analytics-ml-gmlec3ekndbss6psn82cqj.streamlit.app/) (`app.py`) — [screenshots](#dashboard)
+* Interactive Streamlit app (`app.py`) serving the saved `XGBRegressor` and `XGBClassifier` models.
 
 ### Live Predictor — Good
 
