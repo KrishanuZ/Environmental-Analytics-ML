@@ -13,9 +13,7 @@ Problems formulated from the dataset:
 
 * **Sensor-Free AQI Estimation:** Estimate current `US_AQI` (regression) and `AQI_Category` (classification) from weather, satellite `AOD`, and seasonal features. Ground-station pollutants are excluded to prevent EPA formula leakage.
 * **Multi-Horizon AQI Forecasting:** Forecast future `US_AQI` (6–24h ahead) from chronological windows of historical weather and raw pollutants (`PM2.5`, `PM10`, gases).
->
->
-### **Problem worked on**: `Sensor-Free AQI Estimation`
+* **Problem worked on:** `Sensor-Free AQI Estimation`
 
 ---
 
@@ -51,7 +49,7 @@ Problems formulated from the dataset:
 
 ## Model Progression
 
-Models were benchmarked across 9 runs, starting from a single Decision Tree, moving to Random Forest, and the last (10th iteration) finishing with XGBoost—with SMOTE added to the classifier branch to handle rare `Good` and `Hazardous` classes.
+Models were benchmarked across 9 prior runs before the final 10th iteration, starting from a single Decision Tree, moving to Random Forest, and the last (10th iteration) finishing with XGBoost—with SMOTE added to the classifier branch to handle rare `Good` and `Hazardous` classes.
 
 | Model (Tuned) | R² | MAE | Accuracy | Macro Recall | Macro F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
