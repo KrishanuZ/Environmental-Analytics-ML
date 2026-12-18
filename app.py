@@ -14,8 +14,14 @@ st.set_page_config(
     layout="wide",
 )
 
-MODELS_DIR = Path(__file__).parent / "models"
-IMAGES_DIR = Path(__file__).parent / "images"
+ROOT_DIR = Path(__file__).resolve().parent
+MODELS_DIR = ROOT_DIR / "models"
+IMAGES_DIR = ROOT_DIR / "images"
+REQUIRED_ARTIFACTS = (
+    "xgb_regressor.joblib",
+    "xgb_classifier.joblib",
+    "metadata.joblib",
+)
 BASELINE_LABEL = "Other / Baseline"
 
 # (border_color, text_and_bar_color, advisory) — accent tones lifted for dark-mode readability
@@ -44,6 +50,14 @@ def infer_ohe_default(preset_row: dict, group_info: dict) -> str:
             return col.removeprefix(prefix)
     return BASELINE_LABEL
 
+
+missing_artifacts = [f for f in REQUIRED_ARTIFACTS if not (MODELS_DIR / f).exists()]
+if missing_artifacts:
+    st.error(
+        f"Missing model artifacts in `models/`: {', '.join(missing_artifacts)}. "
+        "Run `python train.py` first to generate them."
+    )
+    st.stop()
 
 reg_model, clf_model, meta = load_artifacts()
 metrics = meta["metrics"]
@@ -239,6 +253,7 @@ with tab_eval:
         )
         ax_cm.set_xlabel("Predicted")
         ax_cm.set_ylabel("Actual")
+        ax_cm.tick_params(axis="y", rotation=0)
         plt.tight_layout()
         st.pyplot(fig_cm)
         plt.close(fig_cm)
@@ -284,7 +299,7 @@ with tab_about:
             "XGBClassifier": [str(clf_params[k]) if clf_params.get(k) is not None else "default" for k in param_keys],
         }
     )
-    st.table(params_df)
+    st.table(params_df.set_index("Parameter"))
 
     st.subheader("Data & Leakage Controls")
     st.markdown(
